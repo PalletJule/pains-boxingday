@@ -118,7 +118,7 @@ h1 .b img{height:1.05em;width:auto}
     <div class="meta pl"><img src="pains_logo.png" alt="PAINS" onerror="this.remove()"><span>@KU_PAINS</span><span class="ln"></span><span>2026</span></div>
     <h1 class="pl"><span class="a">BOXING DAY</span><span class="b"><span>PREDICTION</span><img src="img/pl_lion_white.png" alt=""></span></h1>
     <div class="banner"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/></svg>EPL 박싱데이 10경기 승부예측</div>
-    <p class="lead">12월 26일(토)과 27일(일)에 열리는 프리미어리그 10경기의 스코어를 예측해 주세요. 경기마다 <b>킥오프 시각이 되면 그 경기 예측은 잠겨</b> 더 이상 바꿀 수 없습니다. 시각은 모두 한국 시간입니다.</p>
+    <p class="lead">한국 시간 12/26(토) 21:30부터 12/28(월) 04:00까지 열리는 프리미어리그 박싱데이 주간 10경기의 스코어를 예측해 주세요. 경기마다 <b>킥오프 시각이 되면 그 경기 예측은 잠겨</b> 더 이상 바꿀 수 없습니다. 시각은 모두 한국 시간입니다.</p>
     <div class="pllogo"><img src="img/pl_logo_white.png" alt="Premier League"><span>2026/27 시즌 · 박싱데이 주간</span></div>
   </header>
 
@@ -164,6 +164,7 @@ h1 .b img{height:1.05em;width:auto}
       <button class="btn green" id="dlBtn" type="button">이미지 저장</button>
       <button class="btn" id="shareBtn" type="button">공유하기</button>
     </div>
+    <p class="hint" id="iabHint" hidden style="color:#FFD23F;font-weight:800">인스타 앱 안에서는 저장이 안 될 수 있어요. 오른쪽 위 ⋯ → '외부 브라우저에서 열기'로 열어 주세요.</p>
     <p class="hint">휴대폰에서는 이미지를 길게 눌러 사진에 저장할 수도 있습니다.<br>스토리나 게시물에 올릴 때 <b>@ku_pains</b>를 태그해 주세요.</p>
   </div>
 </div>
@@ -205,12 +206,15 @@ const C={pur:'#37003C',deep:'#1E0024',green:'#00FF85',cyan:'#04F5FF',rasp:'#E900
   (function f(){c.clearRect(0,0,W,H);for(const p of F){p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.3*devicePixelRatio;if(p.y>H){p.y=-5;p.x=Math.random()*W}c.globalAlpha=p.o;c.fillStyle='#fff';c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill()}c.globalAlpha=1;requestAnimationFrame(f)})();
 })();
 
+/* ---------- 저장소(인앱 브라우저에서 막혀도 멈추지 않게) ---------- */
+const LS={get(k){try{return window.localStorage.getItem(k)}catch(e){return null}},set(k,v){try{window.localStorage.setItem(k,v)}catch(e){}},del(k){try{window.localStorage.removeItem(k)}catch(e){}}};
+
 /* ---------- 서버 ---------- */
 const T0=performance.now();
 const mock={
   now(){const n=Q.get('now');return n?new Date(n).getTime()+(performance.now()-T0):Date.now()},
-  db(){return JSON.parse(localStorage.getItem('bd_mock')||'{"users":[],"picks":{}}')},
-  put(d){localStorage.setItem('bd_mock',JSON.stringify(d))},
+  db(){return JSON.parse(LS.get('bd_mock')||'{"users":[],"picks":{}}')},
+  put(d){LS.set('bd_mock',JSON.stringify(d))},
   matches(){return FIX.map(([id,k,h,a])=>({id,kickoff:k,home:h,away:a}))},
   bd_login({p_name,p_pin}){
     const n=(p_name||'').trim();
@@ -251,7 +255,7 @@ async function rpc(fn,args){
 }
 
 /* ---------- 상태 ---------- */
-const S={off:0,matches:[],conf:{},picks:{},token:localStorage.getItem('bd_token')||'',name:localStorage.getItem('bd_name')||'',pending:{},inflight:{},busy:false,timer:0,loaded:false};
+const S={off:0,matches:[],conf:{},picks:{},token:LS.get('bd_token')||'',name:LS.get('bd_name')||'',pending:{},inflight:{},busy:false,timer:0,loaded:false,gen:0,saveSeq:0,loadSeq:0};
 const now=()=>Date.now()+S.off;
 const isLocked=m=>now()>=Date.parse(m.kickoff);
 const $=id=>document.getElementById(id);
@@ -327,7 +331,7 @@ function bump(m,side,d){
   if(isLocked(m)){paint(m);toast('킥오프된 경기는 바꿀 수 없어요');return}
   const p=S.picks[m.id]?[...S.picks[m.id]]:[0,0];
   if(S.picks[m.id]||d>0)p[side]=Math.max(0,Math.min(20,p[side]+d));
-  S.picks[m.id]=p;S.pending[m.id]=p;localStorage.setItem('bd_pending',JSON.stringify({token:S.token,p:S.pending}));
+  S.picks[m.id]=p;S.pending[m.id]=p;LS.set('bd_pending',JSON.stringify({token:S.token,p:S.pending}));
   paint(m);progress();setSt('저장 대기 중…');
   clearTimeout(S.timer);S.timer=setTimeout(flush,650);
 }
@@ -335,34 +339,39 @@ async function flush(){
   if(S.busy){clearTimeout(S.timer);S.timer=setTimeout(flush,400);return}
   const ids=Object.keys(S.pending);if(!ids.length)return;
   const batch=ids.map(id=>({m:+id,h:S.pending[id][0],a:S.pending[id][1]}));
-  const sent={...S.pending};S.pending={};S.inflight=sent;S.busy=true;setSt('저장 중…');
+  const sent={...S.pending},tok=S.token,gen=S.gen;S.pending={};S.inflight=sent;S.busy=true;setSt('저장 중…');
   try{
-    const r=await rpc('bd_save',{p_token:S.token,p_picks:batch});
+    const r=await rpc('bd_save',{p_token:tok,p_picks:batch});
+    if(gen!==S.gen)return; // 그사이 로그아웃·다른 계정 로그인: 이 응답은 버린다
     if(r.error==='auth'){S.busy=false;logout('다시 로그인해 주세요');return}
     if(r.error)throw new Error(r.error);
     if(r.now)S.off=Date.parse(r.now)-Date.now();
+    S.saveSeq++;
     for(const id of r.saved||[]){S.conf[id]=sent[id];if(!(id in S.pending))S.picks[id]=sent[id]}
     for(const id of r.locked||[]){if(S.conf[id])S.picks[id]=S.conf[id];else delete S.picks[id];delete S.pending[id]}
     if((r.locked||[]).length)toast('킥오프된 경기는 저장되지 않았어요');
-    if(Object.keys(S.pending).length)localStorage.setItem('bd_pending',JSON.stringify({token:S.token,p:S.pending}));else localStorage.removeItem('bd_pending');
+    if(Object.keys(S.pending).length)LS.set('bd_pending',JSON.stringify({token:S.token,p:S.pending}));else LS.del('bd_pending');
     paintAll();
     setSt(Object.keys(S.pending).length?'저장 대기 중…':`저장됨 · ${kst(new Date(now()).toISOString()).hm}`,'ok');
   }catch(e){
+    if(gen!==S.gen)return; // 다른 계정으로 다시 보내지 않는다
     for(const id in sent)if(!(id in S.pending))S.pending[id]=sent[id];
     setSt('저장 실패 · 연결되면 자동으로 다시 저장합니다','bad');
     clearTimeout(S.timer);S.timer=setTimeout(flush,5000);
-  }finally{S.busy=false;S.inflight={}}
+  }finally{if(gen===S.gen){S.busy=false;S.inflight={}}}
 }
 
 /* ---------- 불러오기·로그인 ---------- */
 async function load(){
   try{
+    const seq=++S.loadSeq,gen=S.gen,sv=S.saveSeq;
     const r=await rpc('bd_state',{p_token:S.token||null});
+    if(seq!==S.loadSeq||gen!==S.gen)return; // 더 새 조회가 있거나 계정이 바뀜
     S.off=Date.parse(r.now)-Date.now();
     S.matches=r.matches;
     if(S.token&&r.error==='auth'){logout();return}
-    if(S.token){
-      S.name=r.name;localStorage.setItem('bd_name',S.name);S.conf={};
+    if(S.token&&!S.busy&&sv===S.saveSeq){ // 조회 중에 저장이 끝났으면 옛 값으로 덮지 않는다
+      S.name=r.name;LS.set('bd_name',S.name);S.conf={};
       for(const k in(r.picks||{}))S.conf[k]=r.picks[k];
       S.picks={...S.conf,...S.inflight,...S.pending};
     }
@@ -380,8 +389,9 @@ function showAuth(){
   document.querySelectorAll('.m').forEach(el=>{const m=S.matches.find(x=>x.id==el.dataset.id);if(m)tick1(m,el)});
 }
 function logout(msg){
+  clearTimeout(S.timer);S.gen++;S.busy=false;S.inflight={};
   S.token='';S.name='';S.picks={};S.conf={};S.pending={};
-  ['bd_token','bd_name','bd_pending'].forEach(k=>localStorage.removeItem(k));
+  ['bd_token','bd_name','bd_pending'].forEach(k=>LS.del(k));
   paintAll();showAuth();if(msg)toast(msg);
 }
 $('loginForm').addEventListener('submit',async ev=>{
@@ -392,8 +402,9 @@ $('loginForm').addEventListener('submit',async ev=>{
   try{
     const r=await rpc('bd_login',{p_name:n,p_pin:p});
     if(r.error){E.textContent={bad_input:'이름 1~16자, PIN 숫자 4자리로 적어 주세요',wrong_pin:`PIN이 맞지 않습니다(남은 기회 ${r.left}번). 처음이라면 다른 사람이 이미 쓰는 이름일 수 있으니 이름을 바꿔 주세요.`,locked:'PIN을 여러 번 틀려 잠시 잠겼습니다. 나중에 다시 시도해 주세요',full:'참가 인원이 가득 찼습니다',retry:'잠시 뒤 다시 눌러 주세요'}[r.error]||'로그인하지 못했습니다';return}
-    S.token=r.token;S.name=r.name;localStorage.setItem('bd_token',S.token);localStorage.setItem('bd_name',S.name);
-    S.pending={};localStorage.removeItem('bd_pending');
+    S.gen++;S.busy=false;S.inflight={};clearTimeout(S.timer);
+    S.token=r.token;S.name=r.name;LS.set('bd_token',S.token);LS.set('bd_name',S.name);
+    S.pending={};LS.del('bd_pending');
     toast(r.new?`${r.name} 님, 가입됐어요. PIN을 기억해 주세요`:`${r.name} 님, 다시 오셨네요`);
     $('inPin').value='';await load();setSt('예측을 바꾸면 자동 저장됩니다');
   }catch(e){E.textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요'}
@@ -462,7 +473,7 @@ async function drawCard(fmt){
       c.font=`700 ${Math.round(24*k)}px PL`;c.textAlign='left';c.textBaseline='middle';const tw=c.measureText(lab).width,hh=Math.round(L.hd*.68);
       c.fillStyle=C.green;rrect(c,X0,y+(L.hd-hh)/2-4,tw+28,hh,5);c.fill();c.fillStyle=C.pur;c.fillText(lab,X0+14,y+L.hd/2-3);
       c.fillStyle='rgba(255,255,255,.6)';c.font=`600 ${Math.round(15*k)}px ${KR}`;c.fillText('영국 현지 날짜 · 시각은 한국 시간',X0+tw+28+14*k,y+L.hd/2-3);y+=L.hd}
-    const p=S.picks[m.id],cy=y+rh/2;
+    const p=S.conf[m.id],cy=y+rh/2; // 서버가 저장을 확인한 값만
     c.fillStyle='#fff';rrect(c,X0,y,X1-X0,rh,14*k);c.fill();
     c.fillStyle=C.rasp;rrect(c,X0,y,7*k,rh,3);c.fill();
     const t=kst(m.kickoff);
@@ -487,7 +498,8 @@ async function drawCard(fmt){
 }
 let curFmt='feed',curBlob=null,curUrl='';
 async function showCard(){
-  if(Object.keys(S.pending).length)await flush();
+  for(let i=0;i<40&&(S.busy||Object.keys(S.pending).length);i++){if(!S.busy&&Object.keys(S.pending).length){clearTimeout(S.timer);await flush()}else await new Promise(r=>setTimeout(r,250))}
+  if(Object.keys(S.pending).length)toast('저장되지 않은 예측은 카드에 넣지 않았어요');
   const cv=await drawCard(curFmt);
   curBlob=await new Promise(r=>cv.toBlob(r,'image/png'));
   if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(curBlob);
@@ -504,7 +516,8 @@ $('shareBtn').addEventListener('click',async()=>{try{await navigator.share({file
 
 /* ---------- 시작 ---------- */
 if(MOCK)$('mockflag').hidden=false;
-try{const pd=JSON.parse(localStorage.getItem('bd_pending')||'null');if(pd&&pd.token===S.token)S.pending=pd.p||{}}catch(e){}
+if(/Instagram|FBAN|FBAV|KAKAOTALK/i.test(navigator.userAgent))$('iabHint').hidden=false;
+try{const pd=JSON.parse(LS.get('bd_pending')||'null');if(pd&&pd.token===S.token)S.pending=pd.p||{}}catch(e){}
 load().then(()=>{if(Object.keys(S.pending).length)flush()});
 setInterval(()=>{document.querySelectorAll('.m').forEach(el=>{const m=S.matches.find(x=>x.id==el.dataset.id);if(!m)return;const was=el.classList.contains('locked');tick1(m,el);
   if(!was&&isLocked(m)&&S.pending[m.id]){delete S.pending[m.id];if(S.conf[m.id])S.picks[m.id]=S.conf[m.id];else delete S.picks[m.id];paint(m);progress()}})},1000);
