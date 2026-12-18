@@ -505,7 +505,7 @@ async function showCard(){
   clearCard();const seq=cardSeq,gen=S.gen,end=Date.now()+10000,stale=()=>seq!==cardSeq||gen!==S.gen;let tries=0;
   // 저장 대기·진행 중이면 실제 시간 10초까지만 기다린다. 다시 보내기는 2번까지.
   while((S.busy||Object.keys(S.pending).length)&&Date.now()<end){
-    if(!S.busy){if(tries>=2)break;tries++;clearTimeout(S.timer);await flush()}
+    if(!S.busy){if(tries>=2)break;tries++;clearTimeout(S.timer);await Promise.race([flush(),new Promise(r=>setTimeout(r,Math.max(0,end-Date.now())))])}
     else await new Promise(r=>setTimeout(r,250));
     if(stale())return;
   }
