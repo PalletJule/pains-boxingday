@@ -99,6 +99,8 @@ h1 .b img{height:1.05em;width:auto}
 .seg button.on{background:#fff;color:var(--pur)}
 #cardImg{display:block;width:100%;height:auto;border-radius:8px;background:#2A0031;margin:0 auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 #cardImg.story{max-width:340px}
+#cardImg:not([src]){aspect-ratio:4/5;max-width:340px}
+.acts .btn:disabled{opacity:.45;cursor:wait}
 .ov .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .ov .acts .btn{background:#fff;color:var(--pur)}
 .ov .acts .btn.green{background:var(--green)}
@@ -389,7 +391,7 @@ function showAuth(){
   document.querySelectorAll('.m').forEach(el=>{const m=S.matches.find(x=>x.id==el.dataset.id);if(m)tick1(m,el)});
 }
 function logout(msg){
-  clearTimeout(S.timer);S.gen++;S.busy=false;S.inflight={};
+  clearTimeout(S.timer);S.gen++;S.busy=false;S.inflight={};clearCard();$('ov').classList.remove('on');document.body.style.overflow='';
   S.token='';S.name='';S.picks={};S.conf={};S.pending={};
   ['bd_token','bd_name','bd_pending'].forEach(k=>LS.del(k));
   paintAll();showAuth();if(msg)toast(msg);
@@ -402,7 +404,7 @@ $('loginForm').addEventListener('submit',async ev=>{
   try{
     const r=await rpc('bd_login',{p_name:n,p_pin:p});
     if(r.error){E.textContent={bad_input:'이름 1~16자, PIN 숫자 4자리로 적어 주세요',wrong_pin:`PIN이 맞지 않습니다(남은 기회 ${r.left}번). 처음이라면 다른 사람이 이미 쓰는 이름일 수 있으니 이름을 바꿔 주세요.`,locked:'PIN을 여러 번 틀려 잠시 잠겼습니다. 나중에 다시 시도해 주세요',full:'참가 인원이 가득 찼습니다',retry:'잠시 뒤 다시 눌러 주세요'}[r.error]||'로그인하지 못했습니다';return}
-    S.gen++;S.busy=false;S.inflight={};clearTimeout(S.timer);
+    S.gen++;S.busy=false;S.inflight={};clearTimeout(S.timer);clearCard();
     S.token=r.token;S.name=r.name;LS.set('bd_token',S.token);LS.set('bd_name',S.name);
     S.pending={};LS.del('bd_pending');
     toast(r.new?`${r.name} 님, 가입됐어요. PIN을 기억해 주세요`:`${r.name} 님, 다시 오셨네요`);
@@ -496,23 +498,31 @@ async function drawCard(fmt){
   c.fillStyle='rgba(255,255,255,.6)';c.font=`600 21px ${KR}`;c.textAlign='right';c.fillText(SITE_URL,X1,L.ft-2);
   return cv;
 }
-let curFmt='feed',curBlob=null,curUrl='';
+let curFmt='feed',curBlob=null,curUrl='',curFile='',cardSeq=0;
+function setCardBtns(on){$('dlBtn').disabled=!on;$('shareBtn').disabled=!on}
+function clearCard(){cardSeq++;curBlob=null;curFile='';if(curUrl)URL.revokeObjectURL(curUrl);curUrl='';$('cardImg').removeAttribute('src');setCardBtns(false)}
 async function showCard(){
-  for(let i=0;i<40&&(S.busy||Object.keys(S.pending).length);i++){if(!S.busy&&Object.keys(S.pending).length){clearTimeout(S.timer);await flush()}else await new Promise(r=>setTimeout(r,250))}
-  if(Object.keys(S.pending).length)toast('저장되지 않은 예측은 카드에 넣지 않았어요');
-  const cv=await drawCard(curFmt);
-  curBlob=await new Promise(r=>cv.toBlob(r,'image/png'));
-  if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(curBlob);
+  clearCard();const seq=cardSeq,gen=S.gen,end=Date.now()+10000,stale=()=>seq!==cardSeq||gen!==S.gen;let tries=0;
+  // 저장 대기·진행 중이면 실제 시간 10초까지만 기다린다. 다시 보내기는 2번까지.
+  while((S.busy||Object.keys(S.pending).length)&&Date.now()<end){
+    if(!S.busy){if(tries>=2)break;tries++;clearTimeout(S.timer);await flush()}
+    else await new Promise(r=>setTimeout(r,250));
+    if(stale())return;
+  }
+  if(S.busy||Object.keys(S.pending).length)toast('저장되지 않은 예측은 카드에 넣지 않았어요');
+  const cv=await drawCard(curFmt);if(stale())return;
+  const b=await new Promise(r=>cv.toBlob(r,'image/png'));if(stale()||!b)return;
+  curBlob=b;curFile=fileName();curUrl=URL.createObjectURL(b);
   const im=$('cardImg');im.src=curUrl;im.className=curFmt==='story'?'story':'';
-  const f=new File([curBlob],fileName(),{type:'image/png'});
-  $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
+  $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],curFile,{type:'image/png'})]}));
+  setCardBtns(true);
 }
 function fileName(){return`PAINS_박싱데이예측_${S.name.replace(/[\\/:*?"<>|]/g,'')}_${curFmt==='story'?'스토리':'피드'}.png`}
 $('openCard').addEventListener('click',async()=>{$('ov').classList.add('on');document.body.style.overflow='hidden';await showCard()});
 $('closeCard').addEventListener('click',()=>{$('ov').classList.remove('on');document.body.style.overflow=''});
 $('seg').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;curFmt=b.dataset.f;$('seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));await showCard()});
-$('dlBtn').addEventListener('click',()=>{if(!curUrl)return;const a=document.createElement('a');a.href=curUrl;a.download=fileName();document.body.append(a);a.click();a.remove()});
-$('shareBtn').addEventListener('click',async()=>{try{await navigator.share({files:[new File([curBlob],fileName(),{type:'image/png'})],title:'PAINS 박싱데이 승부예측'})}catch(e){}});
+$('dlBtn').addEventListener('click',()=>{if(!curUrl||!curBlob)return;const a=document.createElement('a');a.href=curUrl;a.download=curFile;document.body.append(a);a.click();a.remove()});
+$('shareBtn').addEventListener('click',async()=>{if(!curBlob)return;try{await navigator.share({files:[new File([curBlob],curFile,{type:'image/png'})],title:'PAINS 박싱데이 승부예측'})}catch(e){}});
 
 /* ---------- 시작 ---------- */
 if(MOCK)$('mockflag').hidden=false;
