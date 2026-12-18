@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PAINS 박싱데이 승부예측</title>
+<meta name="description" content="EPL 박싱데이 10경기, 킥오프 전까지 스코어를 예측해 보세요.">
+<meta property="og:title" content="PAINS 박싱데이 승부예측">
+<meta property="og:description" content="EPL 박싱데이 10경기, 킥오프 전까지 스코어를 예측해 보세요.">
+<meta property="og:image" content="https://palletjule.github.io/pains-boxingday/og.png">
+<meta name="theme-color" content="#2A0031">
+<link rel="icon" href="img/pl_lion_white.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+@font-face{font-family:"PL";src:url(fonts/PLPresentation-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"PL";src:url(fonts/PLPresentation-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"PL";src:url(fonts/PLPresentation-BoldItalic.ttf) format("truetype");font-weight:700;font-style:italic;font-display:swap}
+:root{--pur:#37003C;--deep:#1E0024;--green:#00FF85;--cyan:#04F5FF;--rasp:#E90052;--gold:#FFD23F;--ink:#37003C;--sub:#76627A;--card:#fff;--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--deep)}
+body{background:radial-gradient(120% 70% at 80% 0%,#5A0A62 0%,#37003C 38%,#1E0024 100%) fixed;color:#fff;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;min-height:100vh;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 18px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input{font:inherit}
+.pl{font-family:"PL","Pretendard Variable",sans-serif;font-weight:700}
+.lights{position:relative;z-index:1;height:46px;overflow:hidden}
+.lights svg{display:block;width:100%;height:46px}
+header{padding:6px 0 6px}
+.meta{display:flex;align-items:center;gap:12px;font-size:15px;letter-spacing:.02em}
+.meta .ln{flex:1;height:1px;background:var(--line)}
+.meta img{height:26px;width:auto}
+h1{line-height:.9;margin-top:16px;position:relative}
+h1 .a{display:block;white-space:nowrap;font-size:clamp(50px,14.6vw,92px);letter-spacing:-.02em}
+h1 .b{display:flex;align-items:center;justify-content:space-between;font-size:clamp(40px,11.6vw,70px);color:var(--green);letter-spacing:-.02em}
+h1 .b img{height:1.05em;width:auto}
+.banner{display:inline-flex;align-items:center;gap:8px;margin:18px 0 0 -18px;background:var(--rasp);color:#fff;padding:9px 18px;font-weight:800;font-size:15px}
+.lead{margin-top:14px;font-size:15px;line-height:1.6;color:#E6D9E8}
+.lead b{color:#fff}
+.pllogo{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:#CDB9D0}
+.pllogo img{height:26px;width:auto}
+.panel{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;margin-top:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.panel h2{font-size:17px;font-weight:800}
+.panel p.s{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.55}
+.fld{display:grid;grid-template-columns:1fr 112px;gap:8px;margin-top:14px}
+.fld input{width:100%;height:48px;border:1.5px solid #E2D6E4;border-radius:10px;padding:0 14px;font-size:16px;background:#FBF8FB;color:var(--ink)}
+.fld input:focus{outline:none;border-color:var(--pur)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:10px;padding:0 18px;font-weight:800;font-size:16px;background:var(--pur);color:#fff}
+.btn.rasp{background:var(--rasp)}
+.btn.green{background:var(--green);color:var(--pur)}
+.btn:disabled{opacity:.45}
+.full{width:100%;margin-top:10px}
+.err{color:var(--rasp);font-size:13px;font-weight:700;margin-top:8px;min-height:1em;line-height:1.5}
+.who{display:flex;align-items:center;justify-content:space-between;margin-top:20px;font-size:15px}
+.who b{font-weight:800}
+.who button{font-size:13px;color:#CDB9D0;text-decoration:underline;text-underline-offset:3px}
+.prog{height:6px;background:rgba(255,255,255,.15);border-radius:6px;margin-top:10px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));width:0;transition:width .3s}
+.day{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px}
+.day .tag{background:var(--green);color:var(--pur);padding:6px 11px 5px;font-size:15px;border-radius:4px}
+.day small{color:#CDB9D0;font-size:12px}
+.m{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 12px 10px;margin-bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);position:relative;overflow:hidden}
+.m::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(var(--rasp),#B8003F)}
+.m .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);padding-left:4px}
+.m .when b{color:var(--ink);font-weight:800}
+.m .cd{font-weight:700;font-variant-numeric:tabular-nums}
+.m .cd.soon{color:var(--rasp)}
+.m .cd.lk{color:var(--ink);display:inline-flex;gap:4px;align-items:center}
+.m .row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:8px}
+.team{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.team img{width:46px;height:46px;object-fit:contain}
+.tn{font-size:14px;font-weight:800;line-height:1.2;word-break:keep-all}
+.score{display:flex;align-items:center;gap:6px}
+.stp{display:flex;flex-direction:column;align-items:center}
+.stp button{width:46px;height:34px;border-radius:9px;background:#F1EAF2;color:var(--pur);font-size:20px;font-weight:800;line-height:1}
+.stp button:active{background:#E3D5E5}
+.stp output{font-family:"PL",sans-serif;font-weight:700;font-size:40px;line-height:1.15;min-width:46px;text-align:center;color:var(--pur)}
+.stp output.no{color:#D3C6D5}
+.colon{font-family:"PL",sans-serif;font-weight:700;font-size:30px;color:var(--rasp);padding-bottom:2px}
+.vd{text-align:center;font-size:12px;color:var(--sub);margin-top:6px;min-height:1.2em;font-weight:700}
+.m.locked .stp button{visibility:hidden}
+.m.locked{background:#E9E1EA}
+.m.locked::before{background:#9C8AA0}
+.dock{position:fixed;z-index:5;left:0;right:0;bottom:0;background:rgba(30,0,36,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
+.dock .in{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.dock .st{flex:1;font-size:13px;font-weight:700;color:#CDB9D0;line-height:1.3}
+.dock .st.ok{color:var(--green)}
+.dock .st.bad{color:#FF6B9A}
+.foot{margin:30px 0 10px;display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.foot img{height:30px;width:auto}
+.note{font-size:12px;color:#CDB9D0;line-height:1.65;margin-top:12px}
+.ov{position:fixed;inset:0;background:rgba(14,0,18,.92);display:none;z-index:20;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.ov.on{display:block}
+.ov .in{max-width:520px;margin:0 auto;color:#fff}
+.ov .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ov .x{font-size:15px;font-weight:700;color:#fff;padding:8px}
+.seg{display:inline-flex;background:rgba(255,255,255,.12);border-radius:10px;padding:3px}
+.seg button{color:#CDB9D0;padding:7px 14px;border-radius:8px;font-size:14px;font-weight:700}
+.seg button.on{background:#fff;color:var(--pur)}
+#cardImg{display:block;width:100%;height:auto;border-radius:8px;background:#2A0031;margin:0 auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#cardImg.story{max-width:340px}
+.ov .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ov .acts .btn{background:#fff;color:var(--pur)}
+.ov .acts .btn.green{background:var(--green)}
+.ov .hint{font-size:13px;color:#CDB9D0;line-height:1.6;margin-top:12px;text-align:center}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-160%);background:#fff;color:var(--pur);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:800;z-index:30;transition:transform .25s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast.on{transform:translate(-50%,0)}
+.mockflag{position:relative;z-index:2;background:var(--gold);color:#111;font-size:12px;font-weight:800;text-align:center;padding:5px}
+@media (prefers-reduced-motion:reduce){#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="mockflag" class="mockflag" hidden>시험 모드(mock) · 이 브라우저에만 저장됩니다</div>
+<div class="lights" aria-hidden="true"><svg id="lightsSvg" viewBox="0 0 560 46" preserveAspectRatio="none"></svg></div>
+<div class="wrap">
+  <header>
+    <div class="meta pl"><img src="pains_logo.png" alt="PAINS" onerror="this.remove()"><span>@KU_PAINS</span><span class="ln"></span><span>2026</span></div>
+    <h1 class="pl"><span class="a">BOXING DAY</span><span class="b"><span>PREDICTION</span><img src="img/pl_lion_white.png" alt=""></span></h1>
+    <div class="banner"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/></svg>EPL 박싱데이 10경기 승부예측</div>
+    <p class="lead">12월 26일(토)과 27일(일)에 열리는 프리미어리그 10경기의 스코어를 예측해 주세요. 경기마다 <b>킥오프 시각이 되면 그 경기 예측은 잠겨</b> 더 이상 바꿀 수 없습니다. 시각은 모두 한국 시간입니다.</p>
+    <div class="pllogo"><img src="img/pl_logo_white.png" alt="Premier League"><span>2026/27 시즌 · 박싱데이 주간</span></div>
+  </header>
+
+  <section id="loginBox" class="panel" hidden>
+    <h2>이름과 PIN으로 시작하기</h2>
+    <p class="s">처음 쓰는 이름이면 바로 가입됩니다. 다른 기기에서도 같은 이름과 PIN 4자리로 들어오면 내 예측이 그대로 있습니다. PIN을 꼭 기억해 주세요.</p>
+    <form id="loginForm" autocomplete="off">
+      <div class="fld">
+        <input id="inName" maxlength="16" placeholder="이름 또는 인스타 ID" aria-label="이름" enterkeyhint="next">
+        <input id="inPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="PIN 4자리" aria-label="PIN 4자리" type="password" enterkeyhint="go">
+      </div>
+      <button class="btn rasp full" id="loginBtn" type="submit">시작하기</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </section>
+
+  <section id="whoBox" hidden>
+    <div class="who"><span><b id="whoName"></b> 님의 예측 · <span id="progTxt"></span></span><button id="logout" type="button">로그아웃</button></div>
+    <div class="prog"><i id="progBar"></i></div>
+  </section>
+
+  <main id="list"></main>
+
+  <p class="note">점수는 0~20골까지 넣을 수 있고, 바꾸면 자동으로 저장됩니다. 킥오프 뒤에는 서버가 저장을 거부하므로 기기 시계를 바꿔도 잠긴 경기는 고칠 수 없습니다.<br>일정은 프리미어리그 공식 발표(2026.10.19) 기준입니다. 경기 시각이 바뀌면 사이트에 반영합니다.</p>
+  <div class="foot pl"><span>WEEKLY PAINS :EDIT</span><span>@KU_PAINS</span></div>
+</div>
+
+<div class="dock" id="dock" hidden>
+  <div class="in">
+    <div class="st" id="saveSt">예측을 입력해 주세요</div>
+    <button class="btn green" id="openCard" type="button">내 예측 카드</button>
+  </div>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="내 예측 카드">
+  <div class="in">
+    <div class="bar">
+      <div class="seg" id="seg"><button data-f="feed" class="on" type="button">피드 4:5</button><button data-f="story" type="button">스토리 9:16</button></div>
+      <button class="x" id="closeCard" type="button">닫기 ✕</button>
+    </div>
+    <img id="cardImg" alt="내 박싱데이 예측 카드">
+    <div class="acts">
+      <button class="btn green" id="dlBtn" type="button">이미지 저장</button>
+      <button class="btn" id="shareBtn" type="button">공유하기</button>
+    </div>
+    <p class="hint">휴대폰에서는 이미지를 길게 눌러 사진에 저장할 수도 있습니다.<br>스토리나 게시물에 올릴 때 <b>@ku_pains</b>를 태그해 주세요.</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const NET={url:'https://ikyccdgoeridmnorfqqi.supabase.co',key:'sb_publishable_CXntquOr6-nMnJnpPd4Dhg_8SGucK3d'};
+const SITE_URL='palletjule.github.io/pains-boxingday';
+const Q=new URLSearchParams(location.search);
+const MOCK=Q.has('mock')&&/^(localhost|127\.0\.0\.1|)$/.test(location.hostname); // 시험 모드는 내 PC에서만
+// 코드: [사이트 이름, 카드용 짧은 이름]
+const TEAMS={
+  AVL:['아스톤 빌라','빌라'], LEE:['리즈','리즈'], EVE:['에버턴','에버턴'], SUN:['선덜랜드','선덜랜드'],
+  FUL:['풀럼','풀럼'], BHA:['브라이턴','브라이턴'], IPS:['입스위치','입스위치'], BRE:['브렌트퍼드','브렌트퍼드'],
+  TOT:['토트넘','토트넘'], BOU:['본머스','본머스'], HUL:['헐 시티','헐 시티'], LIV:['리버풀','리버풀'],
+  NEW:['뉴캐슬','뉴캐슬'], MCI:['맨시티','맨시티'], COV:['코번트리','코번트리'], CHE:['첼시','첼시'],
+  MUN:['맨유','맨유'], NFO:['노팅엄 포레스트','노팅엄'], CRY:['크리스탈 팰리스','팰리스'], ARS:['아스널','아스널']
+};
+const FIX=[ // PL 공식 2026-10-19, UTC
+  [1,'2026-12-26T12:30:00Z','AVL','LEE'],[2,'2026-12-26T15:00:00Z','EVE','SUN'],[3,'2026-12-26T15:00:00Z','FUL','BHA'],
+  [4,'2026-12-26T15:00:00Z','IPS','BRE'],[5,'2026-12-26T15:00:00Z','TOT','BOU'],[6,'2026-12-26T17:30:00Z','HUL','LIV'],
+  [7,'2026-12-26T20:00:00Z','NEW','MCI'],[8,'2026-12-27T14:00:00Z','COV','CHE'],[9,'2026-12-27T16:30:00Z','MUN','NFO'],
+  [10,'2026-12-27T19:00:00Z','CRY','ARS']
+];
+const C={pur:'#37003C',deep:'#1E0024',green:'#00FF85',cyan:'#04F5FF',rasp:'#E90052',gold:'#FFD23F',sub:'#76627A'};
+
+/* ---------- 장식: 전구·눈 ---------- */
+(function lights(){
+  const s=document.getElementById('lightsSvg');const cols=[C.rasp,C.green,C.gold,C.cyan];let h='<path d="M0 8 Q140 40 280 14 T560 10" stroke="#5E4A62" stroke-width="2" fill="none"/>';
+  for(let i=0;i<14;i++){const x=20+i*38.5,t=x/560;const y=t<.5?8+32*(1-Math.pow(1-2*t,2))*0.75:14+14*Math.sin((t-.5)*Math.PI*2)*0.6;
+    h+=`<circle cx="${x}" cy="${y+9}" r="5.5" fill="${cols[i%4]}" opacity=".95"><animate attributeName="opacity" values="1;.45;1" dur="${1.6+(i%3)*.5}s" repeatCount="indefinite"/></circle><rect x="${x-2.5}" y="${y+1}" width="5" height="4" fill="#9B8A9E"/>`}
+  s.innerHTML=h;
+})();
+(function snow(){
+  const cv=document.getElementById('snow'),c=cv.getContext('2d');let W,H,F=[];
+  function size(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;F=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2+0.8)*devicePixelRatio,s:(Math.random()*.5+.25)*devicePixelRatio,d:Math.random()*Math.PI*2,o:Math.random()*.5+.25}))}
+  size();addEventListener('resize',size);
+  (function f(){c.clearRect(0,0,W,H);for(const p of F){p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.3*devicePixelRatio;if(p.y>H){p.y=-5;p.x=Math.random()*W}c.globalAlpha=p.o;c.fillStyle='#fff';c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill()}c.globalAlpha=1;requestAnimationFrame(f)})();
+})();
+
+/* ---------- 서버 ---------- */
+const T0=performance.now();
+const mock={
+  now(){const n=Q.get('now');return n?new Date(n).getTime()+(performance.now()-T0):Date.now()},
+  db(){return JSON.parse(localStorage.getItem('bd_mock')||'{"users":[],"picks":{}}')},
+  put(d){localStorage.setItem('bd_mock',JSON.stringify(d))},
+  matches(){return FIX.map(([id,k,h,a])=>({id,kickoff:k,home:h,away:a}))},
+  bd_login({p_name,p_pin}){
+    const n=(p_name||'').trim();
+    if(n.length<1||n.length>16||!/^[0-9]{4}$/.test(p_pin||''))return{error:'bad_input'};
+    const d=this.db();let u=d.users.find(x=>x.name.toLowerCase()===n.toLowerCase());
+    if(!u){u={name:n,pin:p_pin,token:'m'+Math.random().toString(36).slice(2)+Date.now(),fails:0,until:0};d.users.push(u);this.put(d);return{token:u.token,name:n,new:true}}
+    if(u.until>this.now())return{error:'locked'};
+    if(u.pin!==p_pin){u.fails++;if(u.fails>=8){u.fails=0;u.until=this.now()+600000;this.put(d);return{error:'locked'}}this.put(d);return{error:'wrong_pin',left:8-u.fails}}
+    u.fails=0;this.put(d);return{token:u.token,name:u.name,new:false};
+  },
+  bd_state({p_token}){
+    const r={now:new Date(this.now()).toISOString(),matches:this.matches()};
+    if(!p_token)return r;
+    const d=this.db(),u=d.users.find(x=>x.token===p_token);
+    if(!u)return{...r,error:'auth'};
+    return{...r,name:u.name,picks:d.picks[u.token]||{}};
+  },
+  bd_save({p_token,p_picks}){
+    const d=this.db(),u=d.users.find(x=>x.token===p_token);
+    if(!u)return{error:'auth'};
+    const saved=[],locked=[],now=this.now();d.picks[u.token]=d.picks[u.token]||{};
+    for(const e of p_picks){
+      const m=this.matches().find(x=>x.id===e.m);
+      if(!m||!(e.h>=0&&e.h<=20&&e.a>=0&&e.a<=20))return{error:'bad_input'};
+      if(now>=Date.parse(m.kickoff))locked.push(e.m);else{d.picks[u.token][e.m]=[e.h,e.a];saved.push(e.m)}
+    }
+    this.put(d);return{saved,locked,now:new Date(now).toISOString()};
+  }
+};
+async function rpc(fn,args){
+  if(MOCK){await new Promise(r=>setTimeout(r,180));return mock[fn](args)}
+  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),12000);
+  try{
+    const r=await fetch(NET.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:NET.key,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ac.signal,cache:'no-store'});
+    if(!r.ok)throw new Error('http '+r.status);
+    return await r.json();
+  }finally{clearTimeout(to)}
+}
+
+/* ---------- 상태 ---------- */
+const S={off:0,matches:[],conf:{},picks:{},token:localStorage.getItem('bd_token')||'',name:localStorage.getItem('bd_name')||'',pending:{},inflight:{},busy:false,timer:0,loaded:false};
+const now=()=>Date.now()+S.off;
+const isLocked=m=>now()>=Date.parse(m.kickoff);
+const $=id=>document.getElementById(id);
+const crest=code=>`crests/${code}.png`;
+
+function kst(iso){
+  const p={};new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso)).forEach(x=>p[x.type]=x.value);
+  return{md:`${p.month}/${p.day}`,wd:p.weekday,hm:`${p.hour}:${p.minute}`};
+}
+function ukDay(iso){return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'2-digit'}).format(new Date(iso))}
+function verdict(m,p){
+  if(!p)return'';const[h,a]=p;
+  return h>a?`${TEAMS[m.home][0]} 승`:h<a?`${TEAMS[m.away][0]} 승`:'무승부';
+}
+function countdown(ms){
+  if(ms<=0)return'';
+  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+  if(d>=1)return`마감까지 ${d}일 ${h}시간`;
+  if(h>=1)return`마감까지 ${h}시간 ${mi}분`;
+  return`마감까지 ${mi}분 ${String(se).padStart(2,'0')}초`;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+
+/* ---------- 화면 ---------- */
+function render(){
+  const L=$('list');L.innerHTML='';let day='';
+  for(const m of S.matches){
+    const d=ukDay(m.kickoff);
+    if(d!==day){day=d;
+      const h=document.createElement('div');h.className='day';
+      h.innerHTML=`<span class="tag pl">${d==='26'?'12.26 SAT · BOXING DAY':'12.27 SUN'}</span><small>영국 현지 날짜 기준</small>`;L.append(h)}
+    const k=kst(m.kickoff),el=document.createElement('article');el.className='m';el.dataset.id=m.id;
+    const H=TEAMS[m.home][0],A=TEAMS[m.away][0];
+    el.innerHTML=`<div class="top"><span class="when"><b>${k.md}(${k.wd}) ${k.hm}</b> KST</span><span class="cd"></span></div>
+      <div class="row">
+        <div class="team"><img src="${crest(m.home)}" alt=""><span class="tn">${H}</span></div>
+        <div class="score">
+          <div class="stp"><button type="button" data-s="0" data-d="1" aria-label="${H} 1골 더">+</button><output></output><button type="button" data-s="0" data-d="-1" aria-label="${H} 1골 빼기">−</button></div>
+          <span class="colon">:</span>
+          <div class="stp"><button type="button" data-s="1" data-d="1" aria-label="${A} 1골 더">+</button><output></output><button type="button" data-s="1" data-d="-1" aria-label="${A} 1골 빼기">−</button></div>
+        </div>
+        <div class="team"><img src="${crest(m.away)}" alt=""><span class="tn">${A}</span></div>
+      </div><div class="vd"></div>`;
+    el.addEventListener('click',ev=>{const b=ev.target.closest('button[data-s]');if(b)bump(m,+b.dataset.s,+b.dataset.d)});
+    L.append(el);
+  }
+  paintAll();
+}
+function paint(m){
+  const el=document.querySelector(`.m[data-id="${m.id}"]`);if(!el)return;
+  const p=S.picks[m.id],o=el.querySelectorAll('output');
+  o.forEach((x,i)=>{x.textContent=p?p[i]:'–';x.classList.toggle('no',!p)});
+  el.querySelector('.vd').textContent=p?verdict(m,p):(isLocked(m)?'예측 없음':'');
+  tick1(m,el);
+}
+function tick1(m,el){
+  const lk=isLocked(m),cd=el.querySelector('.cd');
+  el.classList.toggle('locked',lk);
+  el.querySelectorAll('button').forEach(b=>b.disabled=lk||!S.token);
+  if(lk){cd.className='cd lk';cd.innerHTML='<svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><rect x="1" y="5.5" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 5.5V4a2.5 2.5 0 015 0v1.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>킥오프 · 잠김'}
+  else{const ms=Date.parse(m.kickoff)-now();cd.className='cd'+(ms<3600e3?' soon':'');cd.textContent=countdown(ms)}
+}
+function paintAll(){S.matches.forEach(paint);progress()}
+function progress(){
+  const n=S.matches.filter(m=>S.picks[m.id]).length,t=S.matches.length;
+  $('progTxt').textContent=`${n}/${t}경기 예측`;$('progBar').style.width=(t?n/t*100:0)+'%';
+}
+function setSt(t,c){const e=$('saveSt');e.textContent=t;e.className='st'+(c?' '+c:'')}
+
+/* ---------- 예측 입력·저장 ---------- */
+function bump(m,side,d){
+  if(!S.token){toast('먼저 이름과 PIN으로 시작해 주세요');return}
+  if(isLocked(m)){paint(m);toast('킥오프된 경기는 바꿀 수 없어요');return}
+  const p=S.picks[m.id]?[...S.picks[m.id]]:[0,0];
+  if(S.picks[m.id]||d>0)p[side]=Math.max(0,Math.min(20,p[side]+d));
+  S.picks[m.id]=p;S.pending[m.id]=p;localStorage.setItem('bd_pending',JSON.stringify({token:S.token,p:S.pending}));
+  paint(m);progress();setSt('저장 대기 중…');
+  clearTimeout(S.timer);S.timer=setTimeout(flush,650);
+}
+async function flush(){
+  if(S.busy){clearTimeout(S.timer);S.timer=setTimeout(flush,400);return}
+  const ids=Object.keys(S.pending);if(!ids.length)return;
+  const batch=ids.map(id=>({m:+id,h:S.pending[id][0],a:S.pending[id][1]}));
+  const sent={...S.pending};S.pending={};S.inflight=sent;S.busy=true;setSt('저장 중…');
+  try{
+    const r=await rpc('bd_save',{p_token:S.token,p_picks:batch});
+    if(r.error==='auth'){S.busy=false;logout('다시 로그인해 주세요');return}
+    if(r.error)throw new Error(r.error);
+    if(r.now)S.off=Date.parse(r.now)-Date.now();
+    for(const id of r.saved||[]){S.conf[id]=sent[id];if(!(id in S.pending))S.picks[id]=sent[id]}
+    for(const id of r.locked||[]){if(S.conf[id])S.picks[id]=S.conf[id];else delete S.picks[id];delete S.pending[id]}
+    if((r.locked||[]).length)toast('킥오프된 경기는 저장되지 않았어요');
+    if(Object.keys(S.pending).length)localStorage.setItem('bd_pending',JSON.stringify({token:S.token,p:S.pending}));else localStorage.removeItem('bd_pending');
+    paintAll();
+    setSt(Object.keys(S.pending).length?'저장 대기 중…':`저장됨 · ${kst(new Date(now()).toISOString()).hm}`,'ok');
+  }catch(e){
+    for(const id in sent)if(!(id in S.pending))S.pending[id]=sent[id];
+    setSt('저장 실패 · 연결되면 자동으로 다시 저장합니다','bad');
+    clearTimeout(S.timer);S.timer=setTimeout(flush,5000);
+  }finally{S.busy=false;S.inflight={}}
+}
+
+/* ---------- 불러오기·로그인 ---------- */
+async function load(){
+  try{
+    const r=await rpc('bd_state',{p_token:S.token||null});
+    S.off=Date.parse(r.now)-Date.now();
+    S.matches=r.matches;
+    if(S.token&&r.error==='auth'){logout();return}
+    if(S.token){
+      S.name=r.name;localStorage.setItem('bd_name',S.name);S.conf={};
+      for(const k in(r.picks||{}))S.conf[k]=r.picks[k];
+      S.picks={...S.conf,...S.inflight,...S.pending};
+    }
+    if(!S.loaded){S.loaded=true;render()}else paintAll();
+  }catch(e){
+    if(!S.loaded){S.matches=mock.matches();S.off=0;render()}
+    setSt('서버에 연결하지 못했습니다 · 잠시 뒤 새로고침','bad');
+  }
+  showAuth();
+}
+function showAuth(){
+  const li=!!S.token;
+  $('loginBox').hidden=li;$('whoBox').hidden=!li;$('dock').hidden=!li;
+  if(li){$('whoName').textContent=S.name;progress();if($('saveSt').textContent==='예측을 입력해 주세요')setSt('바꾸면 자동으로 저장됩니다')}
+  document.querySelectorAll('.m').forEach(el=>{const m=S.matches.find(x=>x.id==el.dataset.id);if(m)tick1(m,el)});
+}
+function logout(msg){
+  S.token='';S.name='';S.picks={};S.conf={};S.pending={};
+  ['bd_token','bd_name','bd_pending'].forEach(k=>localStorage.removeItem(k));
+  paintAll();showAuth();if(msg)toast(msg);
+}
+$('loginForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();const n=$('inName').value.trim(),p=$('inPin').value.trim(),E=$('loginErr');E.textContent='';
+  if(!n||n.length>16){E.textContent='이름을 1~16자로 적어 주세요';return}
+  if(!/^[0-9]{4}$/.test(p)){E.textContent='PIN은 숫자 4자리입니다';return}
+  $('loginBtn').disabled=true;
+  try{
+    const r=await rpc('bd_login',{p_name:n,p_pin:p});
+    if(r.error){E.textContent={bad_input:'이름 1~16자, PIN 숫자 4자리로 적어 주세요',wrong_pin:`PIN이 맞지 않습니다(남은 기회 ${r.left}번). 처음이라면 다른 사람이 이미 쓰는 이름일 수 있으니 이름을 바꿔 주세요.`,locked:'PIN을 여러 번 틀려 잠시 잠겼습니다. 나중에 다시 시도해 주세요',full:'참가 인원이 가득 찼습니다',retry:'잠시 뒤 다시 눌러 주세요'}[r.error]||'로그인하지 못했습니다';return}
+    S.token=r.token;S.name=r.name;localStorage.setItem('bd_token',S.token);localStorage.setItem('bd_name',S.name);
+    S.pending={};localStorage.removeItem('bd_pending');
+    toast(r.new?`${r.name} 님, 가입됐어요. PIN을 기억해 주세요`:`${r.name} 님, 다시 오셨네요`);
+    $('inPin').value='';await load();setSt('예측을 바꾸면 자동 저장됩니다');
+  }catch(e){E.textContent='서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요'}
+  finally{$('loginBtn').disabled=false}
+});
+$('logout').addEventListener('click',()=>{if(Object.keys(S.pending).length&&!confirm('아직 저장되지 않은 예측이 있습니다. 로그아웃할까요?'))return;logout('로그아웃했습니다')});
+
+/* ---------- 예측 카드(캔버스) ---------- */
+const IMG={};
+function loadImg(src){return IMG[src]||(IMG[src]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}))}
+const LAY={
+  feed:{W:1080,H:1350,lt:58,top:132,t1:[150,272],t2:[112,384],nm:[420,62],ly:510,hd:46,rh:66,ft:1312},
+  story:{W:1080,H:1920,lt:150,top:250,t1:[172,428],t2:[128,556],nm:[604,74],ly:716,hd:56,rh:84,ft:1748}
+};
+const KR='"Pretendard Variable",Pretendard,sans-serif';
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function fit(c,txt,maxW,size,font){let s=size;c.font=font(s);while(c.measureText(txt).width>maxW&&s>8){s-=2;c.font=font(s)}return s}
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
+function drawLights(c,W,y0){
+  const cols=[C.rasp,C.green,C.gold,C.cyan];c.strokeStyle='#6B5470';c.lineWidth=3;c.beginPath();c.moveTo(-10,y0-18);
+  c.bezierCurveTo(W*.25,y0+40,W*.45,y0+30,W*.55,y0-6);c.bezierCurveTo(W*.68,y0-36,W*.85,y0+34,W+10,y0-14);c.stroke();
+  const pt=t=>{const seg=t<.5?0:1,u=seg?((t-.5)*2):t*2;const P=seg?[[W*.55,y0-6],[W*.68,y0-36],[W*.85,y0+34],[W+10,y0-14]]:[[-10,y0-18],[W*.25,y0+40],[W*.45,y0+30],[W*.55,y0-6]];
+    const b=(a,b2,c2,d)=>((1-u)**3)*a+3*((1-u)**2)*u*b2+3*(1-u)*u*u*c2+u**3*d;return[b(P[0][0],P[1][0],P[2][0],P[3][0]),b(P[0][1],P[1][1],P[2][1],P[3][1])]};
+  for(let i=0;i<18;i++){const[x,y]=pt((i+.5)/18),col=cols[i%4];
+    c.fillStyle='#A898AA';c.fillRect(x-5,y,10,8);
+    c.save();c.shadowColor=col;c.shadowBlur=22;c.fillStyle=col;c.beginPath();c.ellipse(x,y+20,9,13,0,0,Math.PI*2);c.fill();c.restore();
+    c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(x-3,y+15,2.5,4,0,0,Math.PI*2);c.fill()}
+}
+async function drawCard(fmt){
+  const L=LAY[fmt],cv=document.createElement('canvas');cv.width=L.W;cv.height=L.H;const c=cv.getContext('2d');
+  const names=S.matches.map(m=>TEAMS[m.home][1]+TEAMS[m.away][1]).join('')+S.name+'의박싱데이예측한국시간영국현지';
+  try{await Promise.all([document.fonts.load('700 100px PL','BOXINGDAYPREDICTION0123456789:@.-·WEEKLYPAINSEDITKU_SATUN'),document.fonts.load('400 40px PL','0123456789/:'),document.fonts.load(`800 40px ${KR}`,names),document.fonts.load(`600 40px ${KR}`,names)])}catch(e){}
+  const [lion,plw,pains,...cr]=await Promise.all(['img/pl_lion_white.png','img/pl_logo_white.png','pains_logo.png',...S.matches.flatMap(m=>[crest(m.home),crest(m.away)])].map(loadImg));
+  const X0=64,X1=L.W-64,CX=L.W/2,R=rng(20261226);
+  // 바탕
+  const g=c.createLinearGradient(0,0,L.W*.4,L.H);g.addColorStop(0,'#55095E');g.addColorStop(.4,'#37003C');g.addColorStop(1,'#1A001F');c.fillStyle=g;c.fillRect(0,0,L.W,L.H);
+  // PL식 사선 면
+  c.save();const g2=c.createLinearGradient(L.W*.55,0,L.W,L.H*.35);g2.addColorStop(0,'rgba(4,245,255,.0)');g2.addColorStop(1,'rgba(4,245,255,.22)');c.fillStyle=g2;
+  c.beginPath();c.moveTo(L.W*.62,0);c.lineTo(L.W,0);c.lineTo(L.W,L.H*.42);c.closePath();c.fill();
+  const g3=c.createLinearGradient(0,L.H*.7,L.W*.4,L.H);g3.addColorStop(0,'rgba(233,0,82,0)');g3.addColorStop(1,'rgba(233,0,82,.28)');c.fillStyle=g3;
+  c.beginPath();c.moveTo(0,L.H*.72);c.lineTo(L.W*.38,L.H);c.lineTo(0,L.H);c.closePath();c.fill();c.restore();
+  if(lion){c.save();c.globalAlpha=.07;const s=L.W*.78;c.drawImage(lion,L.W-s*.72,L.t1[1]-s*.42,s,s);c.restore()}
+  // 눈
+  for(let i=0;i<150;i++){c.globalAlpha=.12+R()*.5;c.fillStyle='#fff';c.beginPath();c.arc(R()*L.W,R()*L.H,1.2+R()*3.2,0,Math.PI*2);c.fill()}c.globalAlpha=1;
+  drawLights(c,L.W,L.lt);
+  // 상단 줄
+  c.fillStyle='#fff';c.textBaseline='alphabetic';c.font='700 32px PL';c.textAlign='left';
+  let mx=X0;if(pains){const h=40,w=h*pains.naturalWidth/pains.naturalHeight;c.drawImage(pains,X0,L.top-32,w,h);mx=X0+w+14}
+  c.fillText('@KU_PAINS',mx,L.top);const aw=c.measureText('@KU_PAINS').width;
+  c.textAlign='right';c.fillText('2026',X1,L.top);const lw=c.measureText('2026').width;
+  c.fillStyle='rgba(255,255,255,.3)';c.fillRect(mx+aw+24,L.top-12,X1-lw-24-(mx+aw+24),2);
+  // 제목
+  c.textAlign='left';c.fillStyle='#fff';fit(c,'BOXING DAY',X1-X0+4,L.t1[0],s=>`700 ${s}px PL`);c.fillText('BOXING DAY',X0-4,L.t1[1]);
+  const s2=fit(c,'PREDICTION',X1-X0-150,L.t2[0],s=>`700 ${s}px PL`);c.fillStyle=C.green;c.fillText('PREDICTION',X0-2,L.t2[1]);
+  if(lion){const h=s2*1.05;c.drawImage(lion,X1-h,L.t2[1]-h*.86,h,h)}
+  // 이름 띠
+  const nmTxt=`${S.name}의 박싱데이 예측`;fit(c,nmTxt,X1-X0-300,Math.round(L.nm[1]*.55),s=>`800 ${s}px ${KR}`);
+  const bw=c.measureText(nmTxt).width+X0+40;c.fillStyle=C.rasp;c.beginPath();c.moveTo(0,L.nm[0]);c.lineTo(bw+18,L.nm[0]);c.lineTo(bw,L.nm[0]+L.nm[1]);c.lineTo(0,L.nm[0]+L.nm[1]);c.closePath();c.fill();
+  c.fillStyle='#fff';c.textBaseline='middle';c.fillText(nmTxt,X0,L.nm[0]+L.nm[1]/2+2);
+  if(plw){const h=L.nm[1]*.82,w=h*plw.naturalWidth/plw.naturalHeight;c.drawImage(plw,X1-w,L.nm[0]+(L.nm[1]-h)/2,w,h)}
+  // 경기 목록
+  let y=L.ly,day='';const rh=L.rh-8,k=rh/58;
+  S.matches.forEach((m,i)=>{
+    const d=ukDay(m.kickoff);
+    if(d!==day){day=d;const lab=d==='26'?'12.26 SAT · BOXING DAY':'12.27 SUN';
+      c.font=`700 ${Math.round(24*k)}px PL`;c.textAlign='left';c.textBaseline='middle';const tw=c.measureText(lab).width,hh=Math.round(L.hd*.68);
+      c.fillStyle=C.green;rrect(c,X0,y+(L.hd-hh)/2-4,tw+28,hh,5);c.fill();c.fillStyle=C.pur;c.fillText(lab,X0+14,y+L.hd/2-3);
+      c.fillStyle='rgba(255,255,255,.6)';c.font=`600 ${Math.round(15*k)}px ${KR}`;c.fillText('영국 현지 날짜 · 시각은 한국 시간',X0+tw+28+14*k,y+L.hd/2-3);y+=L.hd}
+    const p=S.picks[m.id],cy=y+rh/2;
+    c.fillStyle='#fff';rrect(c,X0,y,X1-X0,rh,14*k);c.fill();
+    c.fillStyle=C.rasp;rrect(c,X0,y,7*k,rh,3);c.fill();
+    const t=kst(m.kickoff);
+    c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=C.sub;c.font=`600 ${Math.round(14*k)}px ${KR}`;c.fillText(t.md,X0+24*k,cy-6*k);
+    c.fillStyle=C.pur;c.font=`700 ${Math.round(22*k)}px PL`;c.fillText(t.hm,X0+24*k,cy+20*k);
+    const cs=42*k,bxH=CX-96*k,bxA=CX+96*k;
+    [[cr[i*2],bxH],[cr[i*2+1],bxA]].forEach(([im,bx])=>{if(im)c.drawImage(im,bx-cs/2,cy-cs/2,cs,cs)});
+    const win=p?(p[0]>p[1]?0:p[0]<p[1]?1:2):-1;c.textBaseline='middle';
+    c.textAlign='right';c.fillStyle=win===1?'#A898AA':C.pur;c.font=`${win===0?800:600} ${Math.round(23*k)}px ${KR}`;c.fillText(TEAMS[m.home][1],bxH-cs/2-14*k,cy+1);
+    c.textAlign='left';c.fillStyle=win===0?'#A898AA':C.pur;c.font=`${win===1?800:600} ${Math.round(23*k)}px ${KR}`;c.fillText(TEAMS[m.away][1],bxA+cs/2+14*k,cy+1);
+    c.textAlign='center';c.font=`700 ${Math.round(36*k)}px PL`;
+    if(p){c.fillStyle=C.pur;c.fillText(String(p[0]),CX-34*k,cy+3*k);c.fillText(String(p[1]),CX+34*k,cy+3*k);c.fillStyle=C.rasp;c.fillText(':',CX,cy+1*k)}
+    else{c.fillStyle='#D3C6D5';c.fillText('–    –',CX,cy+3*k)}
+    if(win>=0){const lab=win===2?'무승부':`${TEAMS[win===0?m.home:m.away][1]} 승`,bx=X1-18*k;c.font=`800 ${Math.round(15*k)}px ${KR}`;c.textAlign='right';const w=c.measureText(lab).width+20*k;
+      c.fillStyle=win===2?'#EFE8F0':C.green;rrect(c,bx-w,cy-14*k,w,28*k,14*k);c.fill();c.fillStyle=C.pur;c.fillText(lab,bx-10*k,cy+1*k)}
+    y+=L.rh;
+  });
+  // 아래 줄
+  c.textBaseline='alphabetic';c.fillStyle='#fff';c.font='700 30px PL';c.textAlign='left';c.fillText('WEEKLY PAINS :EDIT',X0,L.ft);
+  c.fillStyle='rgba(255,255,255,.6)';c.font=`600 21px ${KR}`;c.textAlign='right';c.fillText(SITE_URL,X1,L.ft-2);
+  return cv;
+}
+let curFmt='feed',curBlob=null,curUrl='';
+async function showCard(){
+  if(Object.keys(S.pending).length)await flush();
+  const cv=await drawCard(curFmt);
+  curBlob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(curBlob);
+  const im=$('cardImg');im.src=curUrl;im.className=curFmt==='story'?'story':'';
+  const f=new File([curBlob],fileName(),{type:'image/png'});
+  $('shareBtn').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
+}
+function fileName(){return`PAINS_박싱데이예측_${S.name.replace(/[\\/:*?"<>|]/g,'')}_${curFmt==='story'?'스토리':'피드'}.png`}
+$('openCard').addEventListener('click',async()=>{$('ov').classList.add('on');document.body.style.overflow='hidden';await showCard()});
+$('closeCard').addEventListener('click',()=>{$('ov').classList.remove('on');document.body.style.overflow=''});
+$('seg').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;curFmt=b.dataset.f;$('seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));await showCard()});
+$('dlBtn').addEventListener('click',()=>{if(!curUrl)return;const a=document.createElement('a');a.href=curUrl;a.download=fileName();document.body.append(a);a.click();a.remove()});
+$('shareBtn').addEventListener('click',async()=>{try{await navigator.share({files:[new File([curBlob],fileName(),{type:'image/png'})],title:'PAINS 박싱데이 승부예측'})}catch(e){}});
+
+/* ---------- 시작 ---------- */
+if(MOCK)$('mockflag').hidden=false;
+try{const pd=JSON.parse(localStorage.getItem('bd_pending')||'null');if(pd&&pd.token===S.token)S.pending=pd.p||{}}catch(e){}
+load().then(()=>{if(Object.keys(S.pending).length)flush()});
+setInterval(()=>{document.querySelectorAll('.m').forEach(el=>{const m=S.matches.find(x=>x.id==el.dataset.id);if(!m)return;const was=el.classList.contains('locked');tick1(m,el);
+  if(!was&&isLocked(m)&&S.pending[m.id]){delete S.pending[m.id];if(S.conf[m.id])S.picks[m.id]=S.conf[m.id];else delete S.picks[m.id];paint(m);progress()}})},1000);
+setInterval(()=>{if(!document.hidden)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+window.addEventListener('online',()=>{load();flush()});
+</script>
+</body>
+</html>
